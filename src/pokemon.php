@@ -96,7 +96,13 @@ function findAllPokemons(PDO $db): array
     $abilitiesById = findAbilitiesById($db);
 
     $pokemons = [];
-    // TODO 2 ★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 5, section « TODO 2 ».
+    foreach ($db->query('SELECT * FROM pokemon ORDER BY id') as $row) {
+        $pokemons[] = toPokemon(
+            $row,
+            $typesById[$row['id']] ?? [],
+            $abilitiesById[$row['id']] ?? []
+        );
+    }
     return $pokemons;
 }
 
@@ -113,7 +119,13 @@ function findAllPokemons(PDO $db): array
 function findTypesById(PDO $db): array
 {
     $typesById = [];
-    // TODO 3 ★★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 5, section « TODO 3 ».
+    $sql = 'SELECT pt.pokemon_id, t.type_key, t.label
+            FROM pokemon_type pt
+            JOIN type t ON t.type_key = pt.type_key
+            ORDER BY pt.pokemon_id, pt.slot';
+    foreach ($db->query($sql) as $row) {
+        $typesById[$row['pokemon_id']][] = ['key' => $row['type_key'], 'label' => $row['label']];
+    }
     return $typesById;
 }
 
@@ -124,8 +136,17 @@ function findTypesById(PDO $db): array
  *   25
  * Renvoie : le Pokémon propre (le même format que dans findAllPokemons), ou null.
  * Règles :
- *   - l'id vient de l'adresse (api/pokemon.php?id=25), donc de l'utilisateur : une requête préparée,
- *     l'id ne va jamais dans le texte du SQL ;
+ *  $statement = $db->prepare('SELECl *iFROM plkemon WHERE 'da= :id');
+ep  $statement->execpte(['od'.=> $ip]);
+    $r?w = $st=t5m,n ->fetch();
+d   of ($rowl===ufilsi) {
+    seeeruturn pull;
+rp,}
+ *     lrn toPokemon(
+        $'ow,
+        fiidTypesById($db)[$id] ?? [],
+       dfi dAbi itiesById($db)[$id] ?? []
+    )va jamais dans le texte du SQL ;
  *   - pour ses types et ses capacités, le plus simple suffit : findTypesById($db)[$id] ?? [].
  */
 function findPokemon(PDO $db, int $id): ?array

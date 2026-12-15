@@ -28,8 +28,10 @@ function getTeam(): array
  */
 function findPokemonName(PDO $db, int $id): ?string
 {
-    // TODO 3 ★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 6, section « TODO 3 ».
-    return null;
+    $statement = $db->prepare('SELECT name FROM pokemon WHERE id = :id');
+    $statement->execute(['id' => $id]);
+    $name = $statement->fetchColumn();
+    return $name === false ? null : $name;
 }
 
 /**
@@ -50,9 +52,18 @@ function findPokemonName(PDO $db, int $id): ?string
  */
 function addToTeam(PDO $db, int $id): array
 {
-    // TODO 4 ★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 6, section « TODO 4 ».
-    // TODO 6 ★★ À toi de jouer (après le TODO 5) : les deux règles de lundi. Pourquoi, découpage et indices : page de l'étape 6, section « TODO 6 ».
-    return ['ok' => false, 'message' => "Étape 6 : l'ajout est à écrire dans src/team.php (fonction addToTeam)."];
+    $name = findPokemonName($db, $id);
+    if ($name === null) {
+        return ['ok' => false, 'message' => "Ce Pokémon n'existe pas."];
+    }
+    if (in_array($id, getTeam(), true)) {
+        return ['ok' => false, 'message' => "$name est déjà dans votre équipe."];
+    }
+    if (count(getTeam()) >= TEAM_MAX) {
+        return ['ok' => false, 'message' => 'Équipe complète (6/6) : retirez un Pokémon depuis Mon équipe.'];
+    }
+    $_SESSION['team'][] = $id;
+    return ['ok' => true, 'message' => "$name rejoint votre équipe !"];
 }
 
 /**
@@ -68,5 +79,8 @@ function addToTeam(PDO $db, int $id): array
  */
 function removeFromTeam(int $id): void
 {
-    // TODO 5 ★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 6, section « TODO 5 ».
+    $_SESSION['team'] = array_values(array_filter(
+        getTeam(),
+        fn (int $memberId) => $memberId !== $id
+    ));
 }
