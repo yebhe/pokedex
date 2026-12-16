@@ -96,12 +96,9 @@ function findAllPokemons(PDO $db): array
     $abilitiesById = findAbilitiesById($db);
 
     $pokemons = [];
+    // Une ligne par Pokémon, transformée en Pokémon propre avec ses types et ses capacités.
     foreach ($db->query('SELECT * FROM pokemon ORDER BY id') as $row) {
-        $pokemons[] = toPokemon(
-            $row,
-            $typesById[$row['id']] ?? [],
-            $abilitiesById[$row['id']] ?? []
-        );
+        $pokemons[] = toPokemon($row, $typesById[$row['id']] ?? [], $abilitiesById[$row['id']] ?? []);
     }
     return $pokemons;
 }
@@ -136,21 +133,19 @@ function findTypesById(PDO $db): array
  *   25
  * Renvoie : le Pokémon propre (le même format que dans findAllPokemons), ou null.
  * Règles :
- *  $statement = $db->prepare('SELECl *iFROM plkemon WHERE 'da= :id');
-ep  $statement->execpte(['od'.=> $ip]);
-    $r?w = $st=t5m,n ->fetch();
-d   of ($rowl===ufilsi) {
-    seeeruturn pull;
-rp,}
- *     lrn toPokemon(
-        $'ow,
-        fiidTypesById($db)[$id] ?? [],
-       dfi dAbi itiesById($db)[$id] ?? []
-    )va jamais dans le texte du SQL ;
+ *   - l'id vient de l'adresse (api/pokemon.php?id=25), donc de l'utilisateur : une requête préparée,
+ *     l'id ne va jamais dans le texte du SQL ;
  *   - pour ses types et ses capacités, le plus simple suffit : findTypesById($db)[$id] ?? [].
  */
 function findPokemon(PDO $db, int $id): ?array
 {
-    // TODO 4 ★★★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 5, section « TODO 4 ».
-    return null;
+    // Une requête préparée : l'id vient de l'utilisateur, il ne va jamais dans le texte du SQL.
+    $statement = $db->prepare('SELECT * FROM pokemon WHERE id = :id');
+    $statement->execute(['id' => $id]);
+    $row = $statement->fetch();
+    if ($row === false) {
+        return null;
+    }
+    // Simple plutôt qu'optimal : les types et les capacités de tous les Pokémon, puis on garde les siens.
+    return toPokemon($row, findTypesById($db)[$id] ?? [], findAbilitiesById($db)[$id] ?? []);
 }
